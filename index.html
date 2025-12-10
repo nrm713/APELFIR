@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BioStudy Pro V3</title>
+    <style>
+        /* --- 1. CONFIGURACIÓN DE COLORES (TEMAS) --- */
+        :root {
+            --primary: #3b82f6;
+            --primary-dark: #2563eb;
+            --bg-body: #f0fdfa;
+            --bg-card: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --accent: #0ea5e9;
+            --shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            --radius: 16px;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+        }
+
+        [data-theme="dark"] {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --bg-body: #0f172a;
+            --bg-card: #1e293b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #818cf8;
+        }
+
+        [data-theme="purple"] {
+            --primary: #d946ef;
+            --primary-dark: #c026d3;
+            --bg-body: #fdf4ff;
+            --bg-card: #ffffff;
+            --text-main: #4a044e;
+            --text-muted: #86198f;
+            --accent: #e879f9;
+        }
+
+        [data-theme="green"] {
+            --primary: #10b981;
+            --primary-dark: #059669;
+            --bg-body: #ecfdf5;
+            --bg-card: #ffffff;
+            --text-main: #064e3b;
+            --text-muted: #047857;
+            --accent: #34d399;
+        }
+
+        /* --- 2. ESTILOS GENERALES --- */
+        * { box-sizing: border-box; transition: background-color 0.3s, color 0.3s; }
+        body { 
+            margin: 0; padding: 0; 
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; 
+            background: var(--bg-body); 
+            color: var(--text-main);
+            height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+        }
+
+        /* Header */
+        header {
+            padding: 15px 20px;
+            background: var(--bg-card);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            display: flex; justify-content: space-between; align-items: center;
+            z-index: 10;
+        }
+        .logo { font-size: 1.2rem; font-weight: 800; color: var(--primary); display: flex; align-items: center; gap: 8px; cursor: pointer; }
+        .score-pill { 
+            background: var(--primary); color: white; padding: 5px 12px; 
+            border-radius: 20px; font-size: 0.85rem; font-weight: bold;
+        }
+        
+        /* Contenedor Principal */
+        main { 
+            flex: 1; overflow-y: auto; padding: 20px; 
+            max-width: 600px; margin: 0 auto; width: 100%;
+            display: flex; flex-direction: column;
+        }
+
+        /* --- 3. COMPONENTES UI --- */
+        .btn {
+            background: var(--bg-card);
+            color: var(--text-main);
+            border: none;
+            padding: 18px;
+            margin-bottom: 12px;
+            border-radius: var(--radius);
+            font-size: 1rem;
+            font-weight: 600;
+            text-align: left;
+            box-shadow: var(--shadow);
+            cursor: pointer;
+            display: flex; align-items: center; justify-content: space-between;
+            position: relative; overflow: hidden;
+        }
+        .btn:active { transform: scale(0.98); }
+        .btn-icon { font-size: 1.5rem; margin-right: 15px; background: var(--bg-body); padding: 8px; border-radius: 50%; }
+        
+        .btn-action {
+            width: 100%; padding: 15px; border-radius: 12px; border: none;
+            font-weight: bold; color: white; font-size: 1rem; cursor: pointer;
+            margin-top: 10px; text-align: center;
+        }
+        .btn-primary { background: var(--primary); }
+        .btn-danger { background: var(--danger); }
+        .btn-success { background: var(--success); }
+        .btn-secondary { background: var(--text-muted); opacity: 0.2; color: white; }
+
+        .view { display: none; animation: fadeIn 0.3s ease; }
+        .view.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* --- FLASHCARDS --- */
+        .flashcard-scene {
+            perspective: 1000px; width: 100%; height: 320px; margin: 20px 0; cursor: pointer;
+        }
+        .flashcard {
+            width: 100%; height: 100%; position: relative;
+            transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1); transform-style: preserve-3d;
+        }
+        .flashcard.flipped { transform: rotateY(180deg); }
+        .card-face {
+            position: absolute; width: 100%; height: 100%;
+            backface-visibility: hidden; border-radius: var(--radius);
+            box-shadow: var(--shadow); background: var(--bg-card);
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            padding: 25px; text-align: center; border: 2px solid transparent;
+        }
+        .card-front { border-bottom: 4px solid var(--primary); }
+        .card-back { transform: rotateY(180deg); background: var(--bg-body); border: 2px solid var(--primary); }
+        .card-label { text-transform: uppercase; font-size: 0.75rem; letter-spacing: 1.5px; color: var(--text-muted); margin-bottom: 15px; font-weight: 700; }
+        .card-content { font-size: 1.25rem; font-weight: 700; line-height: 1.5; }
+        .card-sub { font-size: 0.9rem; color: var(--text-muted); margin-top: 10px; font-weight: 400; }
+        .controls-row { display: flex; gap: 10px; margin-top: 10px; }
+
+        /* --- MEMORY --- */
+        .memory-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        .mem-card {
+            aspect-ratio: 1; background: var(--primary); border-radius: 12px; cursor: pointer;
+            position: relative; transform-style: preserve-3d; transition: transform 0.3s;
+            display: flex; justify-content: center; align-items: center; box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .mem-card.flipped, .mem-card.matched { transform: rotateY(180deg); background: var(--bg-card); }
+        .mem-front { position: absolute; backface-visibility: hidden; font-size: 1.5rem; color: white; }
+        .mem-back { 
+            position: absolute; backface-visibility: hidden; transform: rotateY(180deg); 
+            font-size: 0.7rem; padding: 5px; text-align: center; color: var(--text-main); font-weight: 600;
+            width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+        }
+
+        /* --- SCRAMBLE --- */
+        .scramble-container { background: var(--bg-card); padding: 30px; border-radius: var(--radius); text-align: center; box-shadow: var(--shadow); }
+        .letters-box { font-family: monospace; font-size: 1.8rem; letter-spacing: 5px; color: var(--primary); font-weight: bold; margin: 20px 0; word-break: break-all; }
+        input.modern-input {
+            width: 100%; padding: 15px; border-radius: 10px; border: 2px solid var(--bg-body);
+            background: var(--bg-body); color: var(--text-main); font-size: 1rem; outline: none;
+            margin-bottom: 15px; text-align: center;
+        }
+        input.modern-input:focus { border-color: var(--primary); }
+
+        /* --- PERFIL / ESTADÍSTICAS --- */
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; }
+        .stat-card {
+            background: var(--bg-card); padding: 20px; border-radius: var(--radius);
+            text-align: center; box-shadow: var(--shadow);
+        }
+        .stat-val { font-size: 1.8rem; font-weight: 800; color: var(--primary); margin: 5px 0; }
+        .stat-label { font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+        
+        .progress-bar-container { width: 100%; height: 10px; background: #e2e8f0; border-radius: 5px; overflow: hidden; margin-top: 10px; }
+        .progress-bar { height: 100%; background: var(--primary); width: 0%; transition: width 0.5s ease; }
+
+        /* --- AJUSTES DE TEMA --- */
+        .theme-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 20px; }
+        .theme-circle {
+            width: 40px; height: 40px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; margin: 0 auto;
+        }
+        .theme-circle.active { border-color: var(--text-main); transform: scale(1.1); }
+        .t-blue { background: #3b82f6; }
+        .t-dark { background: #1e293b; }
+        .t-purple { background: #d946ef; }
+        .t-green { background: #10b981; }
+
+    </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+    <div class="logo" onclick="goHome()">🧬 BioStudy</div>
+    <div class="score-pill">Pts: <span id="ui-score">0</span></div>
+</header>
+
+<main id="app-container">
+    
+    <!-- 1. MENÚ PRINCIPAL -->
+    <div id="view-home" class="view active">
+        <h2 style="margin-bottom: 20px;">Menú Principal</h2>
+        
+        <button class="btn" onclick="selectMode('flashcards')">
+            <span style="display:flex; align-items:center;">
+                <span class="btn-icon">🃏</span>
+                <div>
+                    <div>Flashcards Pro</div>
+                    <div style="font-size:0.8rem; color:var(--text-muted); font-weight:normal;">Preguntas variadas</div>
+                </div>
+            </span>
+            <span>➜</span>
+        </button>
+
+        <button class="btn" onclick="selectMode('memory')">
+            <span style="display:flex; align-items:center;">
+                <span class="btn-icon">🧠</span>
+                <div>
+                    <div>Memory</div>
+                    <div style="font-size:0.8rem; color:var(--text-muted); font-weight:normal;">Parejas visuales</div>
+                </div>
+            </span>
+            <span>➜</span>
+        </button>
+
+        <button class="btn" onclick="selectMode('scramble')">
+            <span style="display:flex; align-items:center;">
+                <span class="btn-icon">🔠</span>
+                <div>
+                    <div>Enzima Scramble</div>
+                    <div style="font-size:0.8rem; color:var(--text-muted); font-weight:normal;">Ordena las letras</div>
+                </div>
+            </span>
+            <span>➜</span>
+        </button>
+
+        <!-- Botón Perfil añadido -->
+        <button class="btn" onclick="showProfile()">
+            <span style="display:flex; align-items:center;">
+                <span class="btn-icon" style="background:var(--accent); color:white;">📊</span>
+                <div>
+                    <div>Mi Perfil</div>
+                    <div style="font-size:0.8rem; color:var(--text-muted); font-weight:normal;">Estadísticas y progreso</div>
+                </div>
+            </span>
+            <span>➜</span>
+        </button>
+
+        <div style="margin-top: 20px; border-top: 1px solid var(--text-muted); opacity: 0.2"></div>
+        
+        <button class="btn" style="background: transparent; box-shadow: none;" onclick="showSettings()">
+            <span style="display:flex; align-items:center;">
+                <span class="btn-icon" style="background:var(--bg-card)">⚙️</span> Ajustes y Temas
+            </span>
+        </button>
+    </div>
+
+    <!-- 2. SELECCIÓN DE TEMA -->
+    <div id="view-topics" class="view">
+        <button class="btn-action btn-secondary" style="width: auto; margin-bottom: 15px; color: var(--text-main); opacity:1;" onclick="goHome()">⬅ Volver</button>
+        <h2>Elige el tema</h2>
+        <div id="topic-list"></div>
+    </div>
+
+    <!-- 3. JUEGO: FLASHCARDS -->
+    <div id="view-flashcards" class="view">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <button onclick="goHome()" style="background:none; border:none; font-size:1.2rem; cursor:pointer;">✖</button>
+            <span style="font-size:0.9rem; color:var(--text-muted);" id="fc-counter">1/10</span>
+        </div>
+        <div class="flashcard-scene" onclick="flipCard()">
+            <div class="flashcard" id="fc-card">
+                <div class="card-face card-front">
+                    <div class="card-label" id="fc-q-type">ENFERMEDAD</div>
+                    <div class="card-content" id="fc-q-text">Cargando...</div>
+                    <div style="margin-top:20px; font-size:0.8rem; opacity:0.6;">(Toca para ver respuesta)</div>
+                </div>
+                <div class="card-face card-back">
+                    <div class="card-label" id="fc-a-type">RESPUESTA</div>
+                    <div class="card-content" id="fc-a-text">...</div>
+                    <div class="card-sub" id="fc-a-sub">...</div>
+                </div>
+            </div>
+        </div>
+        <div class="controls-row">
+            <button class="btn-action btn-danger" onclick="fcNext(false)">Repasar 😓</button>
+            <button class="btn-action btn-success" onclick="fcNext(true)">¡Lo sabía! 🤓</button>
+        </div>
+    </div>
+
+    <!-- 4. JUEGO: MEMORY -->
+    <div id="view-memory" class="view">
+        <div style="display:flex; justify-content:space-between; margin-bottom:15px;">
+            <button onclick="goHome()" style="background:none; border:none; font-size:1.2rem;">✖</button>
+            <span>Parejas: <span id="mem-found">0</span>/6</span>
+        </div>
+        <div class="memory-grid" id="memory-board"></div>
+    </div>
+
+    <!-- 5. JUEGO: SCRAMBLE -->
+    <div id="view-scramble" class="view">
+        <button onclick="goHome()" style="background:none; border:none; font-size:1.2rem; margin-bottom:10px;">✖</button>
+        <div class="scramble-container">
+            <div class="card-label">ORDENA LA ENZIMA DE:</div>
+            <h3 id="scr-disease" style="margin: 10px 0; color: var(--primary);">...</h3>
+            <div class="letters-box" id="scr-word">...</div>
+            <input type="text" id="scr-input" class="modern-input" placeholder="Escribe aquí..." autocomplete="off">
+            <p id="scr-msg" style="height:20px; font-weight:bold; font-size:0.9rem; margin:5px;"></p>
+            <button class="btn-action btn-primary" onclick="checkScramble()">Comprobar</button>
+            <button style="background:none; border:none; color:var(--text-muted); margin-top:15px; text-decoration:underline; cursor:pointer;" onclick="solveScramble()">Me rindo (Ver respuesta)</button>
+        </div>
+    </div>
+
+    <!-- 6. PERFIL Y ESTADÍSTICAS -->
+    <div id="view-profile" class="view">
+        <button class="btn-action btn-secondary" style="width: auto; margin-bottom: 15px; color: var(--text-main); opacity:1;" onclick="goHome()">⬅ Volver</button>
+        <h2>Mi Progreso</h2>
+        
+        <div class="stat-card" style="margin-bottom: 15px; text-align: left; display: flex; align-items: center; justify-content: space-between;">
+            <div>
+                <div class="stat-label">Nota Media</div>
+                <div class="stat-val" id="prof-grade">0.0</div>
+            </div>
+            <div style="text-align: right;">
+                <div class="stat-label">Nivel</div>
+                <div class="stat-val" id="prof-level" style="font-size: 1.2rem; color: var(--accent);">Novato</div>
+            </div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-val" id="prof-total">0</div>
+                <div class="stat-label">Preguntas</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-val" id="prof-percent">0%</div>
+                <div class="stat-label">Aciertos</div>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-label" style="text-align: left; margin-bottom: 5px;">Experiencia (Puntos: <span id="prof-score">0</span>)</div>
+            <div class="progress-bar-container">
+                <div class="progress-bar" id="prof-bar"></div>
+            </div>
+            <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 10px;">¡Sigue jugando para subir de nivel!</p>
+        </div>
+    </div>
+
+    <!-- 7. AJUSTES -->
+    <div id="view-settings" class="view">
+        <button class="btn-action btn-secondary" style="width: auto; margin-bottom: 15px; color: var(--text-main); opacity:1;" onclick="goHome()">⬅ Volver</button>
+        <h2>Personalización</h2>
+        <div class="btn" style="display:block; cursor:default;">
+            <div style="margin-bottom:10px;">Elige tu tema favorito:</div>
+            <div class="theme-grid">
+                <div class="theme-circle t-blue active" onclick="setTheme('blue', this)"></div>
+                <div class="theme-circle t-dark" onclick="setTheme('dark', this)"></div>
+                <div class="theme-circle t-purple" onclick="setTheme('purple', this)"></div>
+                <div class="theme-circle t-green" onclick="setTheme('green', this)"></div>
+            </div>
+        </div>
+        <div class="btn" style="cursor:default;">
+            <div>
+                <div>Borrar Progreso</div>
+                <div style="font-size:0.8rem; color:var(--text-muted);">Reinicia tus puntos a 0</div>
+            </div>
+            <button onclick="resetProgress()" style="padding:5px 10px; border-radius:5px; border:1px solid #ef4444; color:#ef4444; background:transparent;">Borrar</button>
+        </div>
+        <p style="text-align:center; margin-top:30px; color:var(--text-muted); font-size:0.8rem;">BioStudy App v3.0</p>
+    </div>
+
+</main>
+
+<script>
+/* =========================================
+   1. BASE DE DATOS
+   ========================================= */
+const DB = {
+    porfirias: [
+        { n: "Porfiria de Doss", e: "ALA-deshidratasa", s: "Baja incidencia, Neuropatía" },
+        { n: "Porfiria Aguda Intermitente", e: "Porfobilinógeno desaminasa", s: "Dolor abdominal agudo, Neuropatía" },
+        { n: "Porfiria de Günther", e: "Uroporfirinógeno III cosintasa", s: "Orina roja, Fotosensibilidad extrema, Anemia" },
+        { n: "Porfiria Cutánea Tarda", e: "Uroporfirinógeno descarboxilasa", s: "Fotosensibilidad cutánea (ampollas)" },
+        { n: "Coproporfiria Hereditaria", e: "Coproporfirinógeno oxidasa", s: "Neuropatía, 30% Fotosensibilidad" },
+        { n: "Porfiria Variegata", e: "Protoporfirinógeno oxidasa", s: "Neuropatía + Fotosensibilidad" },
+        { n: "Protoporfiria Eritropoyética", e: "Ferroquelatasa", s: "Fotosensibilidad cutánea dolorosa" }
+    ],
+    glucogenosis: [
+        { n: "Von Gierke (Ia)", e: "Glucosa 6-fosfatasa", s: "Hipoglucemia grave, Acidosis láctica, Cara de muñeca" },
+        { n: "Pompe (II)", e: "Alfa-glucosidasa ácida", s: "Cardiomegalia, Hipotonía, Muerte precoz" },
+        { n: "Cori/Forbes (III)", e: "Enzima desramificante", s: "Hepatomegalia, Miopatía, Glucógeno cadena corta" },
+        { n: "Andersen (IV)", e: "Enzima ramificante", s: "Cirrosis hepática, Muerte < 3 años" },
+        { n: "McArdle (V)", e: "Fosforilasa muscular", s: "Intolerancia ejercicio, Mioglobinuria, Calambres" },
+        { n: "Hers (VI)", e: "Fosforilasa hepática", s: "Hepatomegalia, Hipoglucemia leve" },
+        { n: "Tarui (VII)", e: "PFK-1 (Fosfofructoquinasa)", s: "Similar a McArdle + Anemia hemolítica" }
+    ],
+    esfingolipidosis: [
+        { n: "Tay-Sachs", e: "Hexosaminidasa A", s: "Mancha rojo cereza, Sobresalto acústico, Retraso" },
+        { n: "Gaucher", e: "Beta-glucosidasa", s: "Células en papel de seda, Hepatoesplenomegalia, Dolor óseo" },
+        { n: "Niemann-Pick A/B", e: "Esfingomielinasa", s: "Células espumosas, Hepatoesplenomegalia, Mancha rojo cereza" },
+        { n: "Fabry", e: "Alfa-galactosidasa A", s: "Angioqueratomas, Hipohidrosis, Dolor en manos/pies (Acroparestesias)" },
+        { n: "Krabbe", e: "Galactocerebrosidasa", s: "Irritabilidad extrema, Células globoides" },
+        { n: "Leucodistrofia Metacromática", e: "Arilsulfatasa A", s: "Deterioro motor y cognitivo, Ataxia" }
+    ],
+    mucopolisacaridosis: [
+        { n: "Hurler (MPS I)", e: "Alfa-L-iduronidasa", s: "Opacidad corneal, Rasgos toscos, Retraso mental" },
+        { n: "Hunter (MPS II)", e: "Iduronato sulfatasa", s: "Sin opacidad corneal, Sordera, Rasgos toscos" },
+        { n: "Sanfilippo (MPS III)", e: "Heparán N-sulfatasa (A)", s: "Grave deterioro conductual y del sueño" },
+        { n: "Morquio (MPS IV)", e: "Galactosamina-6-sulfatasa", s: "Displasia esquelética grave, Inteligencia normal" }
+    ],
+    hiperlipoproteinemias: [
+        { n: "Tipo I (Quilomicronemia)", e: "LPL o Apo C-II", s: "Quilomicrones altos, Pancreatitis, Suero lechoso" },
+        { n: "Tipo IIa (Hipercolesterolemia)", e: "Receptor LDL", s: "Colesterol total y LDL muy altos, Xantomas tendinosos" },
+        { n: "Tipo III (Disbetalipoproteinemia)", e: "Apo E (genotipo E2/E2)", s: "Xantomas palmares estriados, IDL elevada" }
+    ]
+};
+
+const CATEGORIES = [
+    { id: 'all', label: '🔀 Modo Mezcla (Todo)' },
+    { id: 'porfirias', label: '🩸 Porfirias' },
+    { id: 'glucogenosis', label: '🍬 Glucogenosis' },
+    { id: 'esfingolipidosis', label: '🧠 Esfingolipidosis' },
+    { id: 'mucopolisacaridosis', label: '🦴 Mucopolisacaridosis' },
+    { id: 'hiperlipoproteinemias', label: '🍔 Hiperlipoproteinemias' }
+];
+
+/* =========================================
+   2. ESTADO Y LÓGICA
+   ========================================= */
+let state = {
+    score: parseInt(localStorage.getItem('bioScore')) || 0,
+    totalQ: parseInt(localStorage.getItem('bioTotalQ')) || 0,
+    correctQ: parseInt(localStorage.getItem('bioCorrectQ')) || 0,
+    theme: localStorage.getItem('bioTheme') || 'blue',
+    deck: [],
+    idx: 0,
+    flipped: false,
+    lockBoard: false
+};
+
+// Inicialización
+applyTheme(state.theme);
+updateScoreUI();
+
+/* =========================================
+   3. NAVEGACIÓN
+   ========================================= */
+function showView(id) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+}
+function goHome() { showView('view-home'); }
+function showSettings() { showView('view-settings'); }
+
+function showProfile() {
+    showView('view-profile');
+    
+    // Calcular estadísticas
+    let total = state.totalQ;
+    let correct = state.correctQ;
+    let percent = total === 0 ? 0 : Math.round((correct / total) * 100);
+    let grade = total === 0 ? 0 : (percent / 10).toFixed(1);
+    
+    // Nivel basado en puntos
+    let level = "Novato";
+    if (state.score > 200) level = "Estudiante";
+    if (state.score > 500) level = "Residente";
+    if (state.score > 1000) level = "Adjunto";
+    if (state.score > 2000) level = "Jefe de Servicio";
+
+    // Actualizar DOM
+    document.getElementById('prof-grade').innerText = grade;
+    document.getElementById('prof-total').innerText = total;
+    document.getElementById('prof-percent').innerText = percent + "%";
+    document.getElementById('prof-score').innerText = state.score;
+    document.getElementById('prof-level').innerText = level;
+
+    // Barra de progreso (visual, escala hasta 2000 pts)
+    let barWidth = Math.min(100, (state.score / 2000) * 100);
+    document.getElementById('prof-bar').style.width = barWidth + "%";
+}
+
+function selectMode(mode) {
+    state.currentMode = mode;
+    const list = document.getElementById('topic-list');
+    list.innerHTML = '';
+    
+    CATEGORIES.forEach(cat => {
+        let btn = document.createElement('button');
+        btn.className = 'btn';
+        btn.innerHTML = `<span>${cat.label}</span> <span>👉</span>`;
+        btn.onclick = () => startGame(mode, cat.id);
+        list.appendChild(btn);
+    });
+    showView('view-topics');
+}
+
+/* =========================================
+   4. JUEGO - LÓGICA
+   ========================================= */
+function getDeck(topic) {
+    let raw = [];
+    if (topic === 'all') { Object.values(DB).forEach(arr => raw.push(...arr)); } 
+    else { raw = DB[topic]; }
+    return JSON.parse(JSON.stringify(raw)).sort(() => Math.random() - 0.5);
+}
+
+function startGame(mode, topic) {
+    state.currentTopic = topic;
+    state.deck = getDeck(topic);
+    state.idx = 0;
+    if (mode === 'flashcards') initFlashcards();
+    else if (mode === 'memory') initMemory();
+    else if (mode === 'scramble') initScramble();
+}
+
+/* Flashcards */
+let currentFC = {}; 
+function initFlashcards() {
+    if (state.deck.length === 0) return alert("Error cargando datos");
+    showView('view-flashcards');
+    renderFC();
+}
+function renderFC() {
+    const card = document.getElementById('fc-card');
+    card.classList.remove('flipped');
+    state.flipped = false;
+    document.getElementById('fc-counter').innerText = `${state.idx + 1}/${state.deck.length}`;
+    
+    if (state.idx >= state.deck.length) {
+        alert("¡Ronda terminada! +50 puntos");
+        addStats(50, 0, 0); // Solo puntos extra
+        return goHome();
+    }
+    const item = state.deck[state.idx];
+    const type = Math.floor(Math.random() * 3);
+    
+    if (type === 0) {
+        currentFC = { lQ: "ENFERMEDAD", q: item.n, lA: "ENZIMA Y SÍNTOMAS", a: item.e, sub: item.s };
+    } else if (type === 1) {
+        currentFC = { lQ: "ENZIMA AFECTADA", q: item.e, lA: "ENFERMEDAD", a: item.n, sub: item.s };
+    } else {
+        currentFC = { lQ: "SÍNTOMAS CLAVE", q: item.s, lA: "ENFERMEDAD / ENZIMA", a: item.n, sub: item.e };
+    }
+    setTimeout(() => {
+        document.getElementById('fc-q-type').innerText = currentFC.lQ;
+        document.getElementById('fc-q-text').innerText = currentFC.q;
+        document.getElementById('fc-a-type').innerText = currentFC.lA;
+        document.getElementById('fc-a-text').innerText = currentFC.a;
+        document.getElementById('fc-a-sub').innerText = currentFC.sub;
+    }, 200);
+}
+function flipCard() {
+    state.flipped = !state.flipped;
+    document.getElementById('fc-card').classList.toggle('flipped');
+}
+function fcNext(correct) {
+    if (!state.flipped) { flipCard(); return; }
+    if (correct) addStats(10, 1, 1); // 10 pts, 1 pregunta, 1 acierto
+    else addStats(0, 1, 0);          // 0 pts, 1 pregunta, 0 aciertos
+    state.idx++;
+    setTimeout(renderFC, 400);
+}
+
+/* Memory */
+let memSelection = [];
+function initMemory() {
+    showView('view-memory');
+    const board = document.getElementById('memory-board');
+    board.innerHTML = '';
+    let subset = state.deck.slice(0, 6);
+    let cards = [];
+    subset.forEach((item, i) => {
+        cards.push({ id: i, val: item.n });
+        cards.push({ id: i, val: item.e });
+    });
+    cards.sort(() => Math.random() - 0.5);
+    cards.forEach((c, index) => {
+        let el = document.createElement('div');
+        el.className = 'mem-card';
+        el.innerHTML = `<div class="mem-front">?</div><div class="mem-back">${c.val}</div>`;
+        el.onclick = () => memFlip(el, c);
+        board.appendChild(el);
+    });
+    document.getElementById('mem-found').innerText = '0';
+    state.lockBoard = false;
+    memSelection = [];
+    state.matches = 0;
+}
+function memFlip(el, cardData) {
+    if (state.lockBoard) return;
+    if (el.classList.contains('flipped')) return;
+    el.classList.add('flipped');
+    memSelection.push({ el, data: cardData });
+    if (memSelection.length === 2) { state.lockBoard = true; checkMatch(); }
+}
+function checkMatch() {
+    const [c1, c2] = memSelection;
+    if (c1.data.id === c2.data.id) {
+        c1.el.classList.add('matched'); c2.el.classList.add('matched');
+        addStats(15, 1, 1); // Consideramos cada pareja encontrada como 1 acierto estadístico
+        state.matches++;
+        document.getElementById('mem-found').innerText = state.matches;
+        memSelection = []; state.lockBoard = false;
+        if (state.matches === 6) { setTimeout(() => { alert("¡Victoria!"); goHome(); }, 500); }
+    } else {
+        setTimeout(() => {
+            c1.el.classList.remove('flipped'); c2.el.classList.remove('flipped');
+            memSelection = []; state.lockBoard = false;
+            addStats(0, 0, 0); // Los fallos en memory no penalizan la estadística de preguntas totales para no frustrar
+        }, 1000);
+    }
+}
+
+/* Scramble */
+let currentScramble = null;
+function initScramble() { showView('view-scramble'); nextScramble(); }
+function nextScramble() {
+    if (state.idx >= state.deck.length) state.idx = 0;
+    const item = state.deck[state.idx];
+    currentScramble = item;
+    document.getElementById('scr-disease').innerText = item.n;
+    document.getElementById('scr-input').value = '';
+    document.getElementById('scr-msg').innerText = '';
+    let cleanEnz = item.e.replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
+    let shuffled = cleanEnz.split('').sort(() => Math.random() - 0.5).join('').toUpperCase();
+    document.getElementById('scr-word').innerText = shuffled.match(/.{1,4}/g).join(' ');
+}
+function checkScramble() {
+    let user = document.getElementById('scr-input').value.toLowerCase().trim();
+    let target = currentScramble.e.toLowerCase().trim();
+    if (user === target || target.includes(user) && user.length > 4) {
+        document.getElementById('scr-msg').style.color = 'var(--primary)';
+        document.getElementById('scr-msg').innerText = "¡Correcto! 🎉";
+        addStats(20, 1, 1);
+        setTimeout(() => { state.idx++; nextScramble(); }, 1000);
+    } else {
+        document.getElementById('scr-msg').style.color = '#ef4444';
+        document.getElementById('scr-msg').innerText = "Incorrecto";
+        addStats(0, 1, 0); // Fallo cuenta
+    }
+}
+function solveScramble() {
+    document.getElementById('scr-input').value = currentScramble.e;
+    document.getElementById('scr-msg').innerText = "Respuesta mostrada";
+    addStats(-5, 1, 0); // Se cuenta como pregunta fallada
+}
+
+/* =========================================
+   5. SISTEMA DE DATOS Y PUNTUACIÓN
+   ========================================= */
+function addStats(points, questions, correct) {
+    state.score += points;
+    if (state.score < 0) state.score = 0;
+    state.totalQ += questions;
+    state.correctQ += correct;
+    
+    // Guardar
+    localStorage.setItem('bioScore', state.score);
+    localStorage.setItem('bioTotalQ', state.totalQ);
+    localStorage.setItem('bioCorrectQ', state.correctQ);
+    
+    updateScoreUI();
+}
+
+function updateScoreUI() {
+    document.getElementById('ui-score').innerText = state.score;
+}
+
+function resetProgress() {
+    if(confirm("¿Seguro? Se borrarán estadísticas.")) {
+        state.score = 0; state.totalQ = 0; state.correctQ = 0;
+        addStats(0,0,0);
+        alert("Reiniciado.");
+    }
+}
+
+function setTheme(themeName, el) {
+    state.theme = themeName;
+    localStorage.setItem('bioTheme', themeName);
+    applyTheme(themeName);
+    document.querySelectorAll('.theme-circle').forEach(c => c.classList.remove('active'));
+    if(el) el.classList.add('active');
+}
+function applyTheme(t) { document.documentElement.setAttribute('data-theme', t); }
+
+</script>
+</body>
+</html>
